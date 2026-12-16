@@ -3,9 +3,10 @@
     python dev_server.py
     open http://localhost:8000
 
-Seals go to seals.local.json, word hashes to words.local.json, both next to
-this file, in git it doesn't go. Nothing is pre-set — type any word the
-first time you press each seal, that becomes its secret word.
+Seals go to seals.local.json, word hashes to words.local.json and the book of
+complaints to book.local.json, all next to this file, in git they don't go.
+Nothing is pre-set — type any word the first time you press each seal, that
+becomes its secret word (the book opens only after both seals).
 """
 
 import os
@@ -19,6 +20,8 @@ import index as seals_api  # noqa: E402
 os.environ.setdefault("SEAL_SALT", "local-dev-salt")
 os.environ.setdefault("LOCAL_SEALS_FILE", os.path.join(ROOT, "seals.local.json"))
 os.environ.setdefault("LOCAL_WORDS_FILE", os.path.join(ROOT, "words.local.json"))
+os.environ.setdefault("LOCAL_BOOK_FILE", os.path.join(ROOT, "book.local.json"))
+os.environ.setdefault("BOOK_KEY", "local-dev-book-key")
 os.environ.setdefault("WRONG_WORD_DELAY", "0.3")
 os.environ.pop("GITHUB_TOKEN", None)
 

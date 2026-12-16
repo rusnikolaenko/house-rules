@@ -7,6 +7,8 @@
  * The heroes come from heroes.js, the sound from ceremony.js. Preview without seals: ?scenes, or ?scene=4.
  * The Wish list button under the seals plays one more scene (SCENES.wish, preview: ?scene=wish): a magic mirror,
  * a scroll of wishes, and then a link to the real list (the address sits on the button in index.html).
+ * The Book of complaints (book.js) plays SCENES.petition after a petition is stored (preview: ?scene=petition):
+ * quill and wax, a dove, the dragon, and the royal complaints box.
  */
 (function () {
   "use strict";
@@ -413,7 +415,11 @@
       notes(a, [1318.5, 1568, 1975.5, 2349.3, 2637, 3136], "sine", 0.3, 0.025, 0.09);
       notes(a, [2637, 2349.3, 1975.5, 1568], "sine", 0.3, 0.015, 0.11);
     },
-    whistle: function (a) { notes(a, [1568, 1318.5, 1568, 1760, 1568], "sine", 0.16, 0.05, 0.22); }
+    whistle: function (a) { notes(a, [1568, 1318.5, 1568, 1760, 1568], "sine", 0.16, 0.05, 0.22); },
+    flap: function (a) { hush(a, 0, 0.06, 0.06, "bandpass", 1100, 400); hush(a, 0.08, 0.06, 0.045, "bandpass", 1100, 400); },
+    coo: function (a) { tone(a, "sine", 440, 350, 0, 0.18, 0.08); tone(a, "sine", 470, 370, 0.22, 0.26, 0.08); },
+    growl: function (a) { tone(a, "sawtooth", 120, 80, 0, 0.42, 0.035); hush(a, 0, 0.42, 0.05, "lowpass", 420, 150); },
+    fall: function (a) { tone(a, "square", 1400, 330, 0, 0.36, 0.022); }
   };
   function sfx(name) {
     var a = audioOut();
@@ -1101,6 +1107,200 @@
     }
   };
 
+  // ------------------------------------------------------------ the book of complaints (the button under the seals)
+  // One petition, three couriers. The princess writes it with a quill (a close-up shows the words) and seals it
+  // with wax; a white dove flies in at the window and takes it; high over the fields the dragon takes it over
+  // from the tired dove and drops it into the royal complaints box: the bell rings, the flag goes up, the knight
+  // salutes, RECEIVED. book.js plays it after a petition is really stored, with its kind as the word on the page.
+  ART.dove1 = [                                // wings up, facing right
+    "..SS........",
+    "..SwS.......",
+    "...SwS......",
+    "...SwwS.SS..",
+    "SS..SwwSwwS.",
+    "SwSSwwwwwkwo",
+    ".SwwwwwwwwS.",
+    "..SSSSSSSS..",
+    ".....P..P..."
+  ];
+  ART.dove2 = [                                // wings down
+    "............",
+    "............",
+    "............",
+    "........SS..",
+    "SS..SSSSwwS.",
+    "SwSSwwwwwkwo",
+    ".SwwWWWwwwS.",
+    "..SSWWWSSS..",
+    "....SWS.P..."
+  ];
+  ART.petition = [".kkkkkk.", "kCWWWWCk", "kCWrRWCk", "kCWWWWCk", ".kkkkkk."];
+  ART.petition0 = [".kkkkkk.", "kCWWWWCk", "kCWWWWCk", "kCWWWWCk", ".kkkkkk."];
+  ART.quill = ["......w", ".....wW", "....wW.", "...wW..", "..wW...", ".cW....", "k......"];
+  ART.bell = ["..k..", ".kyk.", "kyyyk", "kyyyk", "kYYYk", "kkkkk", "..o.."];
+  ART.drop = [".b.", "bbb", "bwb", ".b."];
+
+  function spriteArt(src, kind, frame, flip, w, h) {
+    var key = kind + "|" + frame + (flip ? "|f" : "");
+    if (!cache[key]) cache[key] = src ? paint(src.frames[frame] || src.frames[0], src.palette, flip) : canvasOf(w, h);
+    return cache[key];
+  }
+  function dragon(x, y, t, o) {                // 26x22, facing right; o.open: mouth open
+    o = o || {};
+    var wing = [0, 1, 2, 1][Math.floor(t * (o.hz || 10)) % 4] + (o.open ? 3 : 0);
+    g.drawImage(spriteArt(window.Dragon && window.Dragon.sprite, "dragon", wing, o.flip, 26, 22), R0(x), R0(y));
+  }
+  function dove(t, x, y, o) {                  // 12x9; o.load: carries the petition under its feet
+    o = o || {};
+    put(Math.floor(t * (o.hz || 8)) % 2 ? "dove2" : "dove1", x, y, o.flip);
+    if (o.load) put("petition", x + (o.flip ? 3 : 1), y + 9);
+  }
+  /** The royal complaints box on its stone: x, y = top left of the box (26x24). flag 0..1 = how far it is up. */
+  function royalBox(x, y, flag, swing) {
+    box(x - 3, y + 24, 32, 5, "S", "k"); rect(x - 2, y + 25, 30, 1, "s");          // the stone
+    rect(x + 27, y - 12, 2, 37, "o"); rect(x + 22, y - 12, 7, 2, "o");                 // the bell's post and arm
+    put("bell", x + 21 + swing, y - 10);
+    box(x, y, 26, 24, "R", "k");                                                     // the box
+    rect(x + 1, y + 1, 24, 1, "r"); rect(x + 1, y + 22, 24, 1, "D");
+    box(x - 2, y - 3, 30, 5, "D", "k"); rect(x - 1, y - 2, 28, 1, "y");              // the lid with its slot
+    rect(x + 8, y - 1, 10, 2, "k");
+    box(x + 5, y + 5, 16, 15, "D", "Y");                                             // the golden panel
+    putC("crown", x + 13, y + 10);
+    putC("heart3", x + 13, y + 16);
+    [[x + 1, y + 2], [x + 24, y + 2], [x + 1, y + 21], [x + 24, y + 21]].forEach(function (c) { px(c[0], c[1], "y"); });
+    if (flag < 0.5) {                                                                // the flag: down along the side...
+      rect(x - 9, y + 12, 9, 1, "T");
+      rect(x - 10, y + 12, 3, 5, "y"); px(x - 9, y + 14, "r");
+    } else {                                                                         // ...and up, waving
+      var wv = flag >= 1 ? 0 : 1;
+      rect(x - 2, y - 2, 1, 15, "T");
+      rect(x - 9, y - 2 + wv, 7, 5, "y"); rect(x - 9, y + 3 + wv, 7, 1, "Y");
+      putC("heart3", x - 6, y + wv);
+    }
+  }
+  function writing(t, word) {                  // the close-up of the page while she writes
+    var p = P(t, 0.35, 1.75), lines = [[11, 46], [11, 46], [11, 34]], total = 0, done;
+    lines.forEach(function (l) { total += l[1] - l[0]; });
+    done = p * total;
+    box(5, 4, 46, 34, "W", "k");
+    rect(6, 5, 44, 1, "w"); rect(6, 36, 44, 1, "C");
+    textC(word, 28, 8, "R");
+    rect(12, 14, 32, 1, "C");
+    var qx = 11, qy = 19;
+    lines.forEach(function (l, i) {
+      var ly = 19 + i * 6, len = Math.min(l[1] - l[0], Math.max(0, done));
+      for (var sx = l[0]; sx < l[0] + len; sx++) if ((sx * 7 + i * 3) % 5) px(sx, ly + ((sx >> 1) % 2), "Q");
+      if (done > 0 && len > 0) { qx = l[0] + len; qy = ly; }
+      done -= l[1] - l[0];
+    });
+    if (t >= 1.8) putC("heart5", 42, 32);                                            // her mark at the bottom
+    if (t < 1.85) put("quill", qx, qy - 6 + (blink(t, 10) ? 0 : -1));
+    for (var d = 0; d < 5; d++) px(38 + d * 3, 39 + d * 2, "q");                      // dots down to the desk
+  }
+
+  SCENES.petition = {
+    dur: 10, kicker: "Book of complaints", title: "Delivered to the royal box", word: "PETITION",
+    text: "Sealed, flown, delivered. The King will answer.",
+    label: "A little scene: the princess writes a petition and seals it, a dove carries it off, the dragon takes it over " +
+      "and drops it into the royal complaints box, the bell rings and the knight salutes.",
+    shake: [7.5],
+    sfx: [[0.4, "chalk"], [0.65, "chalk"], [0.9, "chalk"], [1.15, "chalk"], [1.4, "chalk"], [1.65, "chalk"], [1.8, "pop"],
+      [2.05, "swish"], [2.4, "thud"], [2.45, "sparkle"], [2.6, "flap"], [2.85, "flap"], [3.05, "coo"], [3.3, "flap"],
+      [3.4, "yes"], [3.55, "flap"], [3.9, "whoosh"], [4.05, "flap"], [4.35, "flap"], [4.65, "flap"], [4.5, "growl"],
+      [4.95, "flap"], [5.3, "pop"], [5.45, "coo"], [5.75, "whoosh"], [7.1, "fall"], [7.5, "thud"], [7.6, "ring"],
+      [7.9, "click"], [8.1, "yes"], [8.35, "gavel"], [8.55, "fanfare"]],
+    draw: function (t) {
+      var word = this.word || "PETITION";
+      if (t < 3.9) {
+        // ---- her chamber: write, roll, seal; the dove comes in at the window and takes it away
+        room({});
+        windowFrame(98, 10, 22, 22, "b", function () {
+          rect(100, 15, 10, 3, "w"); rect(102, 13, 6, 2, "w");
+          sun(116, 14, 3);
+        });
+        box(40, 52, 40, 3, "n", "k");                                                 // the desk
+        rect(43, 55, 3, 11, "m"); rect(74, 55, 3, 11, "m");
+        box(70, 48, 5, 4, "N", "k");                                                  // the inkwell
+        if (t >= 1.85) put("quill", 71, 42);
+        var hop = on(t, 3.35, 3.85) && blink(t, 6) ? -2 : 0;
+        hero("her", 24, 48 + hop);
+        // the page on the desk, then rolled, then sealed
+        if (t < 2.0) {
+          rect(48, 50, 16, 2, "W"); rect(48, 51, 16, 1, "C");
+          if (t < 1.85) put("quill", 52 + Math.round(P(t, 0.35, 1.75) * 10), 44 + (blink(t, 10) ? 0 : -1));
+        } else if (t < 3.05) {
+          var squeeze = E(P(t, 2.0, 2.2));
+          if (squeeze < 1) rect(48 + squeeze * 4, 50, 16 - squeeze * 8, 2, "W");
+          else put(t >= 2.4 ? "petition" : "petition0", 52, 47);
+        }
+        if (on(t, 2.25, 2.55)) {                                                      // the seal comes down
+          var sy = t < 2.4 ? L(35, 43, E(P(t, 2.25, 2.4))) : 43;
+          rect(55, sy - 8, 2, 6, "m"); box(53, sy - 2, 6, 3, "R", "k");
+        }
+        burst(t, 2.4, 56, 49, 6, { art: "spark", dist: 9, life: 0.5 });
+        if (t >= 0.15 && t < 2.2) alpha(t < 0.3 ? P(t, 0.15, 0.3) : 1 - P(t, 2.0, 2.2), function () { writing(t, word); });
+        // the dove: in at the window, down to the desk, up and out with the petition
+        if (t >= 2.55) {
+          var dx, dy, load = t >= 3.05, flip = false;
+          if (t < 3.0) { var a = E(P(t, 2.55, 3.0)); dx = L(108, 58, a); dy = L(14, 38, a) - Math.sin(a * Math.PI) * 6; flip = true; }
+          else if (t < 3.2) { dx = 58; dy = 38 - (t >= 3.05 ? 1 : 0); flip = true; }
+          else { var b = E(P(t, 3.2, 3.85)); dx = L(58, 118, b); dy = L(37, 6, b); }
+          dove(t, dx, dy, { flip: flip, load: load, hz: t < 3.0 || t >= 3.2 ? 8 : 0.01 });
+        }
+        rise(t, 3.4, 32, 46, 4, { art: "pheart3", gap: 0.12, life: 0.6, speed: 20 });
+        if (t >= 3.8) rect(0, 0, W, H, "w");                                          // a flash between the two places
+        return;
+      }
+      // ---- over the fields: the dragon takes over from the tired dove and delivers it to the royal box
+      var u = t - 3.9;
+      outdoors();
+      sun(16, 12, 6);
+      var cl = R0(u * 3);
+      rect(60 - cl, 8, 14, 3, "w"); rect(63 - cl, 6, 7, 2, "w");
+      rect(100 - cl, 18, 10, 2, "w");
+      var flag = u < 3.9 ? 0 : u < 4.1 ? 0.6 : 1;
+      var swing = on(u, 3.7, 4.6) ? (Math.floor(u * 14) % 2 ? 1 : -1) : 0;
+      royalBox(94, 36, flag, swing);
+      var salute = on(u, 4.1, 4.9);
+      hero("him", 62, 48 + (salute && blink(u, 5) ? -2 : 0));
+      if (u >= 4.1) {
+        bubble(62, 30, 16, 12, 70);
+        putC("heart", 70, 36);
+      }
+      // the dove: in from the left, tired, gives the petition up, then home again
+      if (u < 3.0) {
+        var ddx, ddy, dflip = false, dload = u < 1.45;
+        if (u < 1.4) { var a2 = E(P(u, 0, 1.4)); ddx = L(-14, 40, a2); ddy = L(28, 32, a2) + Math.sin(u * 9) * 2; }
+        else if (u < 1.9) { ddx = 40; ddy = 32 + Math.sin(u * 9) * 1; }
+        else { var b2 = E(P(u, 1.9, 3.0)); ddx = L(40, -16, b2); ddy = L(32, 8, b2); dflip = true; }
+        dove(u, ddx, ddy, { flip: dflip, load: dload, hz: u < 1.9 ? 5 : 9 });
+        if (on(u, 0.7, 1.9) && blink(u, 3)) put("drop", ddx + 13, ddy);
+        if (on(u, 1.9, 2.6)) putC("pheart3", ddx + 6, ddy - 4);
+      }
+      // the dragon: swoops down from the top left, takes the petition, flies to the box, drops it, celebrates
+      var gx, gy, held = false;
+      if (u < 0.5) { gx = -40; gy = -30; }
+      else if (u < 1.4) { var c1 = E(P(u, 0.5, 1.4)); gx = L(-40, 34, c1); gy = L(-30, 4, c1); }
+      else if (u < 1.9) { gx = 34; gy = 4 + (u >= 1.6 ? 1 : 0); held = u >= 1.6; }
+      else if (u < 3.2) { var c2 = E(P(u, 1.9, 3.2)); gx = L(34, 95, c2); gy = L(5, 2, c2) + Math.sin(c2 * Math.PI) * -4; held = true; }
+      else if (u < 4.3) { gx = 95; gy = 2 + (blink(u, 4) ? 0 : 1); }
+      else { var c3 = E(P(u, 4.3, 5.4)); gx = L(95, 140, c3); gy = L(2, -30, c3); }
+      dragon(gx, gy, u, { open: on(u, 0.9, 1.3) || on(u, 3.7, 4.3) });
+      if (on(u, 1.4, 1.6)) {                                                          // the hand-over, dove to dragon
+        var h = P(u, 1.4, 1.6);
+        put("petition", L(41, 42, h), L(41, 22, h));
+        putC("spark", 46, 30);
+      }
+      if (held) put("petition", gx + 8, gy + 17);
+      if (on(u, 3.2, 3.6)) put("petition", gx + 8 + E(P(u, 3.2, 3.6)) * 1, L(19, 31, E(P(u, 3.2, 3.6))));
+      if (on(u, 3.8, 4.4)) rise(u, 3.8, gx + 22, gy + 6, 4, { art: "heart5", gap: 0.12, life: 0.6, speed: 14, spread: 4 });
+      burst(u, 3.6, 107, 34, 8, { art: ["spark", "star"], dist: 14, life: 0.6 });
+      if (on(u, 3.7, 4.6) && blink(u, 7)) { putC("spark", 120, 22); putC("spark", 130 - 14, 30); }
+      stamp(u, 4.45, "RECEIVED", 48, 18, "R");
+      rise(u, 4.65, 107, 30, 8, { art: ["heart5", "heart3", "star"], gap: 0.16, speed: 16 });
+    }
+  };
+
   // ------------------------------------------------------------ the window that plays them
   function $(id) { return document.getElementById(id); }
   function reducedMotion() {
@@ -1108,7 +1308,7 @@
   }
 
   var dialog = null, screen = null, current = 0, start = 0, lastFrame = -1, fired = 0, raf = 0, closer = 0, opener = null;
-  var live = false, forced = false;
+  var live = false, forced = false, extra = {};
 
   /** Draw scene n at time t on a canvas context (the window's, unless another is given). */
   function frame(n, t, ctx) {
@@ -1219,20 +1419,25 @@
     return u && /^https:\/\//.test(u) ? u : "";
   }
 
-  /** Open the window (if it isn't open) and play a scene from the start: a rule's number, or "wish". */
-  function play(n) {
+  /**
+   * Open the window (if it isn't open) and play a scene from the start: a rule's number, "wish" or "petition".
+   * opts (optional, for the petition): { word: "COMPLAINT", title: "...", text: "..." }.
+   */
+  function play(n, opts) {
     n = /^\d+$/.test(String(n)) ? +n : n;
     if (!SCENES[n]) return;
     build();
     stop();
+    if (n !== current || opts) extra = opts || {};
     current = n;
     var sc0 = SCENES[n];
-    var info = sc0.title ? { lead: sc0.title, text: sc0.text || "" } : ruleInfo(n);
+    if (sc0.word !== undefined) sc0.word = String(extra.word || "PETITION").toUpperCase().slice(0, 10);
+    var info = sc0.title ? { lead: extra.title || sc0.title, text: extra.text || sc0.text || "" } : ruleInfo(n);
     $("scene-kicker").textContent = sc0.kicker || "Rule #" + n;
     $("scene-title").textContent = info.lead;
     $("scene-text").textContent = info.text;
     $("scene-text").hidden = !info.text;
-    $("scene-next").hidden = !!sc0.link;
+    $("scene-next").hidden = !!sc0.link || typeof n !== "number";
     var link = $("scene-link");
     link.hidden = true;
     if (sc0.link) {
@@ -1299,7 +1504,7 @@
 
   function init() {
     var q = window.location.search || "";
-    var m = q.match(/[?&]scene=(\d+|wish)\b/);
+    var m = q.match(/[?&]scene=(\d+|wish|petition)\b/);
     forced = /[?&]scenes?\b/.test(q);
     var st = $("status");
     setLive(st && st.getAttribute("data-in-force") === "true");
@@ -1311,6 +1516,8 @@
 
   window.Scenes = {
     play: play,
+    playing: function () { return !!(dialog && dialog.open); },
+    sound: sfx,                                    // the little synth, for other parts of the page (book.js)
     close: close,
     frame: function (n, t, ctx) { if (ctx) frame(n, t, ctx); else { build(); frame(n, t); } },
     duration: function (n) { return SCENES[n] ? SCENES[n].dur : 0; },

@@ -590,6 +590,8 @@
   }
 
   window.Dragon = {
+    sprite: SPRITE,        // the pictures, so scenes.js can cast the same dragon in its little scenes
+    fire: FIRE,
     fly: fly,
     startFar: startFar,
     stop: function () { remove(true); },

@@ -1,0 +1,272 @@
+/* House Rules: the Book of complaints & suggestions (see book.js). Lengths are multiples of the 4px art pixel. */
+
+/* the button under the seals: a sealed letter that wiggles now and then */
+.hr-book-btn { position: relative; padding-left: 40px; }
+.hr-book-btn__icon {
+  position: absolute;
+  left: 12px; top: 50%;
+  width: 16px; height: 16px;
+  margin-top: -8px;
+  image-rendering: pixelated;
+  animation: hr-letter 4s steps(1, end) infinite;
+}
+.hr-book-btn__icon svg { display: block; width: 100%; height: 100%; }
+@keyframes hr-letter {
+  0%, 84%, 100% { transform: none; }
+  88% { transform: translateY(-4px) rotate(-8deg); }
+  92% { transform: translateY(-4px) rotate(8deg); }
+  96% { transform: translateY(0); }
+}
+
+/* the window */
+.hr-book { width: min(560px, calc(100vw - 48px)); }
+.hr-book .hr-dialog__frame { gap: 12px; text-align: left; justify-items: stretch; }
+.hr-book .hr-dialog__kicker, .hr-book__title { text-align: center; }
+.hr-book__title { font-size: 26px; line-height: 32px; }
+.hr-book__label { font-size: 16px; line-height: 24px; color: var(--ink-soft); }
+.hr-book__input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 0;
+  font: 400 20px/28px var(--font-pixel);
+  color: var(--ink);
+  background: var(--parchment-50);
+  box-shadow: inset 4px 4px 0 0 var(--parchment-200), 0 0 0 4px var(--outline);
+}
+.hr-book__input:focus { outline: 4px solid var(--focus-ring); outline-offset: 4px; }
+.hr-book__input::placeholder { color: var(--parchment-300); }
+textarea.hr-book__input { resize: vertical; min-height: 64px; }
+.hr-book__row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.hr-book .hr-book__row .sv-btn { min-width: 0; }
+.hr-book .hr-error { min-height: 0; text-align: center; }
+.hr-book .hr-error:empty { display: none; }
+
+/* the lock: the sealed letter with a padlock that shakes at a wrong word and springs open at the right one */
+.hr-book__lock { display: grid; gap: 12px; justify-items: stretch; }
+.hr-book__lock .hr-dialog__text { text-align: center; }
+.hr-book__cover { justify-self: center; }
+.hr-book__cover > svg { width: 64px; height: 64px; animation: hr-bob 1s steps(2, end) infinite; }
+.hr-book__padlock {
+  position: absolute;
+  right: -12px; bottom: -16px;
+  width: 28px; height: 48px;
+  image-rendering: pixelated;
+}
+.hr-book__padlock svg { display: block; }
+.hr-book__cover.is-wrong .hr-book__padlock { animation: hr-shake .4s steps(1, end) both; }
+.hr-book__cover.is-wrong > svg { animation: none; }
+.hr-book__cover.is-open .hr-book__padlock { animation: hr-unlock .7s steps(6, end) both; }
+.hr-book__cover.is-open { animation: hr-glow .7s steps(4, end) both; }
+@keyframes hr-shake {
+  0% { transform: translateX(-4px) rotate(-8deg); }
+  20% { transform: translateX(4px) rotate(8deg); }
+  40% { transform: translateX(-4px) rotate(-8deg); }
+  60% { transform: translateX(4px) rotate(8deg); }
+  80% { transform: translateX(-4px); }
+  100% { transform: none; }
+}
+@keyframes hr-unlock {
+  0% { transform: none; opacity: 1; }
+  40% { transform: translate(4px, -8px) rotate(12deg); opacity: 1; }
+  100% { transform: translate(24px, 24px) rotate(48deg); opacity: 0; }
+}
+@keyframes hr-glow {
+  0% { background-color: var(--parchment-50); }
+  50% { background-color: var(--gold-200); }
+  100% { background-color: var(--parchment-50); }
+}
+.hr-book__swap {
+  justify-self: center;
+  margin: 4px 0 0;
+  padding: 4px 8px;
+  border: 0;
+  background: none;
+  font: 400 16px/24px var(--font-pixel);
+  color: var(--ink-soft);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+.hr-book__swap:hover { color: var(--wax-500); }
+.hr-book__swap:focus-visible { outline: 4px solid var(--focus-ring); outline-offset: 2px; }
+
+/* a page turning in */
+.is-turning { animation: hr-turn .32s steps(4, end) both; transform-origin: left center; }
+@keyframes hr-turn { from { transform: scaleX(.2); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* her form */
+.hr-book__page { display: grid; gap: 12px; }
+.hr-book__form { display: grid; gap: 8px; }
+.hr-kinds { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 0 0 8px; padding: 0; border: 0; min-width: 0; }
+.hr-kinds legend { padding: 0; margin-bottom: 8px; }
+.hr-kind { position: relative; display: block; cursor: pointer; }
+.hr-kind input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+.hr-kind__face {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 8px 4px 8px;
+  font-family: var(--font-arcade);
+  font-size: 10px; line-height: 16px;
+  text-transform: uppercase;
+  text-align: center;
+  color: var(--ink);
+  background: var(--parchment-50);
+  box-shadow: inset -4px -4px 0 0 var(--parchment-200), 0 0 0 4px var(--outline);
+  transition: transform .1s steps(2, end);
+}
+.hr-kind__icon { width: 32px; height: 32px; image-rendering: pixelated; }
+.hr-kind__icon svg { display: block; }
+.hr-kind:hover .hr-kind__face { transform: translateY(-4px); }
+.hr-kind input:checked + .hr-kind__face {
+  color: var(--on-wax);
+  background: var(--wax-500);
+  box-shadow: inset 4px 4px 0 0 var(--wax-300), inset -4px -4px 0 0 var(--wax-700), 0 0 0 4px var(--outline);
+  transform: translateY(-4px);
+}
+.hr-kind input:checked + .hr-kind__face .hr-kind__icon { animation: hr-bob .5s steps(2, end) infinite; }
+.hr-kind input:focus-visible + .hr-kind__face { outline: 4px solid var(--focus-ring); outline-offset: 4px; }
+.hr-book__count { margin: 0; font-size: 14px; line-height: 20px; text-align: right; color: var(--ink-soft); }
+.hr-book__count.is-full { color: var(--wax-500); font-weight: 600; }
+.hr-book__send { justify-self: center; margin-top: 4px; }
+.sv-btn.is-busy { animation: hr-busy .6s steps(2, end) infinite; }
+@keyframes hr-busy { from { filter: none; } to { filter: brightness(1.25); } }
+.hr-book__h {
+  margin: 12px 0 0;
+  padding-top: 16px;
+  font-family: var(--font-arcade);
+  font-size: 12px; line-height: 16px;
+  text-transform: uppercase;
+  text-align: center;
+  color: var(--wax-500);
+  background: linear-gradient(var(--parchment-300), var(--parchment-300)) top center / 100% 4px no-repeat;
+}
+.hr-book__summary { margin: 0; font-size: 16px; line-height: 24px; text-align: center; color: var(--ink-soft); }
+.hr-book__foot { margin-top: 4px; }
+
+/* the petitions */
+.hr-entries { list-style: none; display: grid; gap: 20px; margin: 4px 0 0; padding: 0; }
+.hr-entries__empty { font-size: 16px; line-height: 24px; text-align: center; color: var(--ink-soft); }
+.hr-entry {
+  position: relative;
+  display: grid;
+  gap: 8px;
+  padding: 12px 12px 12px 16px;
+  background: var(--parchment-50);
+  box-shadow: inset -4px -4px 0 0 var(--parchment-200), inset 4px 0 0 0 var(--wax-500), 0 0 0 4px var(--outline);
+  animation: hr-entry .3s steps(3, end) both;
+  animation-delay: calc(var(--i, 0) * 60ms);
+}
+.hr-entry--suggestion { box-shadow: inset -4px -4px 0 0 var(--parchment-200), inset 4px 0 0 0 var(--sky-500), 0 0 0 4px var(--outline); }
+.hr-entry--thanks { box-shadow: inset -4px -4px 0 0 var(--parchment-200), inset 4px 0 0 0 var(--gold-400), 0 0 0 4px var(--outline); }
+.hr-entry.is-fresh { animation: hr-fresh .6s steps(6, end) both; }
+@keyframes hr-entry { from { transform: translateY(8px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes hr-fresh {
+  0% { transform: translateY(-16px); opacity: 0; }
+  60% { transform: translateY(4px); opacity: 1; background-color: var(--gold-200); }
+  100% { transform: none; }
+}
+.hr-entry__head { display: grid; grid-template-columns: 32px 1fr; column-gap: 8px; align-items: center; padding-right: 112px; }
+.hr-entry__icon { grid-row: span 2; width: 32px; height: 32px; image-rendering: pixelated; }
+.hr-entry__icon svg { display: block; }
+.hr-entry__kind { font-family: var(--font-arcade); font-size: 10px; line-height: 16px; text-transform: uppercase; color: var(--wax-500); }
+.hr-entry--suggestion .hr-entry__kind { color: var(--sky-500); }
+.hr-entry--thanks .hr-entry__kind { color: var(--gold-600); }
+.hr-entry__no { color: var(--ink-soft); }
+.hr-entry__date { font-size: 14px; line-height: 20px; color: var(--ink-soft); }
+.hr-entry__text { margin: 0; font-size: 18px; line-height: 26px; color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; }
+.hr-entry__reply {
+  display: grid;
+  grid-template-columns: 32px 1fr;
+  gap: 8px;
+  align-items: start;
+  padding: 8px;
+  background: var(--parchment-100);
+  box-shadow: inset 4px 4px 0 0 var(--parchment-200);
+}
+.hr-entry__crown { width: 32px; height: 32px; image-rendering: pixelated; }
+.hr-entry__crown svg { display: block; }
+.hr-entry__reply p { margin: 0; font-size: 17px; line-height: 24px; color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; }
+.hr-entry__reply b { display: block; font-family: var(--font-arcade); font-size: 10px; line-height: 16px; font-weight: 400; text-transform: uppercase; color: var(--gold-600); }
+.hr-entry__appeal { margin: 0; font-size: 15px; line-height: 22px; color: var(--wax-500); }
+
+/* the King's stamp on each petition */
+.hr-stamp {
+  position: absolute;
+  top: 12px; right: 12px;
+  max-width: 104px;
+  padding: 4px 6px;
+  font-family: var(--font-arcade);
+  font-size: 9px; line-height: 12px;
+  text-transform: uppercase;
+  text-align: center;
+  color: var(--ink-soft);
+  box-shadow: inset 0 0 0 2px currentColor, 0 0 0 2px var(--parchment-50);
+  transform: rotate(-6deg);
+  opacity: .9;
+}
+.hr-stamp--gold { color: var(--gold-600); }
+.hr-stamp--leaf { color: var(--leaf-500); }
+.hr-stamp--wax { color: var(--wax-500); }
+.hr-stamp.is-thump { animation: hr-thump .36s steps(3, end) both; animation-delay: calc(120ms + var(--i, 0) * 60ms); }
+@keyframes hr-thump {
+  0% { transform: scale(2.2) rotate(-14deg); opacity: 0; }
+  60% { transform: scale(.9) rotate(-4deg); opacity: 1; }
+  100% { transform: rotate(-6deg); opacity: .9; }
+}
+
+/* the King's desk under each petition */
+.hr-entry__desk { display: grid; gap: 8px; padding-top: 8px; box-shadow: inset 0 4px 0 0 var(--parchment-200); }
+.hr-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.hr-chip {
+  padding: 4px 8px;
+  border: 0;
+  font-family: var(--font-arcade);
+  font-size: 9px; line-height: 16px;
+  text-transform: uppercase;
+  color: var(--ink);
+  background: var(--parchment-100);
+  box-shadow: 0 0 0 2px var(--outline);
+  cursor: pointer;
+}
+.hr-chip:hover { background: var(--parchment-50); }
+.hr-chip:focus-visible { outline: 4px solid var(--focus-ring); outline-offset: 2px; }
+.hr-chip[aria-pressed="true"] { color: var(--parchment-50); background: var(--ink-soft); }
+.hr-chip--gold[aria-pressed="true"] { background: var(--gold-600); }
+.hr-chip--leaf[aria-pressed="true"] { background: var(--leaf-500); }
+.hr-chip--wax[aria-pressed="true"] { background: var(--wax-500); }
+.hr-book__reply { font-size: 18px; line-height: 24px; }
+.hr-entry__save { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.hr-book .hr-entry__save .sv-btn { margin: 4px; padding: 8px 12px; font-size: 12px; line-height: 16px; min-width: 0; }
+.hr-entry__msg { font-size: 16px; line-height: 24px; color: var(--leaf-500); font-weight: 600; }
+
+@media (max-width: 480px) {
+  .hr-book { width: calc(100vw - 40px); }
+  .hr-book .hr-dialog__frame { padding: 20px 16px 16px; }
+  .hr-book__title { font-size: 22px; line-height: 28px; }
+  .hr-kinds { gap: 8px; }
+  .hr-kind__face { font-size: 8px; padding: 8px 2px; }
+  .hr-entry { padding: 12px 8px 12px 12px; }
+  .hr-entry__head { padding-right: 0; }
+  .hr-entry > * { order: 3; }
+  .hr-entry > .hr-entry__head { order: 0; }
+  .hr-entry > .hr-entry__text { order: 1; }
+  .hr-entry > .hr-stamp { order: 2; position: static; justify-self: start; max-width: none; transform: rotate(-3deg); }
+  @keyframes hr-thump {
+    0% { transform: scale(2) rotate(-10deg); opacity: 0; }
+    100% { transform: rotate(-3deg); opacity: .9; }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hr-book-btn__icon, .hr-book__cover > svg, .hr-book__cover.is-wrong .hr-book__padlock, .hr-book__cover.is-open,
+  .hr-book__cover.is-open .hr-book__padlock, .is-turning, .hr-kind input:checked + .hr-kind__face .hr-kind__icon,
+  .sv-btn.is-busy, .hr-entry, .hr-entry.is-fresh, .hr-stamp.is-thump { animation: none; }
+  .hr-book__cover.is-open .hr-book__padlock { opacity: 0; }
+  .hr-kind__face { transition: none; }
+}
+@media (max-height: 700px) {
+  .hr-book .hr-book__cover { display: grid; }   /* the padlock is the point of this screen, keep it on short phones */
+}
