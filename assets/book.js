@@ -43,6 +43,12 @@
   };
 
   var dialog = null, party = "wonder", word = "", role = null, entries = [], busy = false, opener = null, fresh = 0;
+  // the word typed here also opens the library (library.js), and back: one unlock per visit, kept in memory only
+  var keys = window.HouseKeys || (window.HouseKeys = {
+    party: "", word: "",
+    set: function (p, w) { this.party = p; this.word = w; },
+    forget: function () { this.party = ""; this.word = ""; }
+  });
 
   function $(id) { return document.getElementById(id); }
   function icon(name, size) { return window.Svitok ? window.Svitok.icon(name, size) : ""; }
@@ -174,12 +180,21 @@
     if (word && role) {                       // still unlocked from earlier: show it and fetch what's new
       showBook();
       call({ action: "book.read" }).then(function (res) { if (res.ok) { take(res.data); showBook(); } });
+    } else if (keys.word && API) {            // unlocked in the library: try the same word here
+      showLock(false);
+      var p0 = keys.party, w0 = keys.word;
+      call({ action: "book.read" }, p0, w0).then(function (res) {
+        if (!res.ok || !dialog.open || word) return;
+        party = p0; word = w0;
+        take(res.data);
+        showBook();
+      });
     } else {
       showLock(false);
     }
   }
 
-  function forget() { word = ""; role = null; entries = []; }
+  function forget() { word = ""; role = null; entries = []; keys.forget(); }
 
   // ------------------------------------------------------------ the lock
   function showLock(swapped) {
@@ -220,6 +235,7 @@
         return;
       }
       word = w;
+      keys.set(tryParty, w);
       party = tryParty;
       take(res.data);
       $("book-padlock").innerHTML = pix(LOCK_OPEN, 4);

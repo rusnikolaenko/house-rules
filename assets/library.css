@@ -1,0 +1,167 @@
+/* House Rules: the Royal Library (see library.js). It shares the Complaint book's window styles (book.css):
+   .hr-book__*, .hr-chip, .hr-error. Lengths are multiples of the 4px art pixel. */
+
+/* the button under the seals: a little red book */
+.hr-lib-btn { position: relative; padding-left: 40px; }
+.hr-lib-btn__icon {
+  position: absolute;
+  left: 12px; top: 50%;
+  width: 16px; height: 16px;
+  margin-top: -8px;
+  animation: hr-letter 4s steps(1, end) infinite;
+  animation-delay: -2s;
+}
+.hr-lib-btn__icon svg { display: block; width: 16px; height: 16px; }
+
+.hr-lib { width: min(680px, calc(100vw - 48px)); }
+.hr-lib .hr-book__cover > svg { width: 64px; height: 64px; }
+.hr-lib__kindle {
+  margin: 0;
+  padding: 8px 12px;
+  font-size: 15px; line-height: 22px;
+  text-align: center;
+  color: var(--ink-soft);
+  background: var(--parchment-50);
+  box-shadow: inset 4px 4px 0 0 var(--parchment-200);
+}
+.hr-lib__kindle b { color: var(--ink); overflow-wrap: anywhere; }
+
+/* the King's desk: choose a file, check what the book says about itself, put it on the shelf */
+.hr-upload { display: grid; gap: 12px; padding-bottom: 8px; }
+.hr-upload .hr-book__h { margin-top: 0; padding-top: 0; background: none; }
+.hr-upload__pick { position: relative; justify-self: center; overflow: hidden; }
+.hr-upload__pick input { position: absolute; inset: 0; opacity: 0; cursor: pointer; font-size: 0; }
+.hr-upload__pick:focus-within { outline: 4px solid var(--focus-ring); outline-offset: 8px; }
+.hr-upload__preview { display: grid; grid-template-columns: 96px 1fr; gap: 16px; align-items: start; animation: hr-entry .3s steps(3, end) both; }
+.hr-upload__fields { display: grid; gap: 4px; }
+.hr-upload__fields .hr-book__input { margin-bottom: 8px; }
+.hr-upload__meta { margin: 0; font-size: 14px; line-height: 20px; color: var(--ink-soft); }
+.hr-progress {
+  height: 12px;
+  background: var(--parchment-50);
+  box-shadow: 0 0 0 4px var(--outline);
+}
+.hr-progress span {
+  display: block;
+  height: 100%;
+  background: repeating-linear-gradient(90deg, var(--gold-400) 0 8px, var(--gold-200) 8px 16px);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform .2s steps(4, end);
+}
+
+/* the shelves: dark wood, a plank under every row of covers */
+.hr-shelf {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(124px, 1fr));
+  column-gap: 0;
+  row-gap: 16px;
+  margin: 0;
+  padding: 16px 8px 12px;
+  overflow: hidden;
+  background-color: var(--wood-700);
+  background-image: repeating-linear-gradient(90deg, rgba(0, 0, 0, .12) 0 4px, transparent 4px 24px);
+  box-shadow: inset 0 0 0 4px var(--outline), inset 0 0 0 8px var(--wood-500), inset 0 12px 0 8px rgba(0, 0, 0, .25);
+}
+.hr-shelf:empty { display: none; }
+.hr-tome {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 2px;
+  padding: 0 8px;
+  text-align: center;
+  animation: hr-entry .3s steps(3, end) both;
+  animation-delay: calc(var(--i, 0) * 50ms);
+}
+.hr-tome::before {                         /* the plank the book stands on, across the whole row (the shelf clips it) */
+  content: "";
+  position: absolute;
+  left: -2000px; right: -2000px; top: 148px;
+  height: 12px;
+  background: var(--wood-300);
+  box-shadow: inset 0 -4px 0 0 var(--wood-500), 0 4px 0 0 var(--outline), 0 -4px 0 0 var(--outline);
+}
+.hr-tome__take {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 96px; height: 144px;
+  margin: 4px 0 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  transition: transform .12s steps(2, end);
+  -webkit-tap-highlight-color: transparent;
+}
+.hr-tome__take:hover, .hr-tome__take:focus-visible { transform: translateY(-8px); }
+.hr-tome__take:focus-visible { outline: 4px solid var(--gold-200); outline-offset: 4px; }
+.hr-tome__img {
+  display: block;
+  width: 96px; height: 144px;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  box-shadow: 4px 0 0 0 rgba(0, 0, 0, .35);
+}
+.hr-tome__new {
+  position: absolute;
+  top: 8px; right: -8px;
+  padding: 2px 6px;
+  font-family: var(--font-arcade);
+  font-size: 8px; line-height: 12px;
+  text-transform: uppercase;
+  color: var(--on-wax);
+  background: var(--wax-500);
+  box-shadow: 0 0 0 2px var(--outline);
+  animation: hr-twinkle 1s steps(2, end) infinite;
+}
+.hr-tome__title {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  max-width: 112px;
+  font-weight: 700; font-size: 16px; line-height: 20px;
+  color: var(--parchment-50);
+  overflow-wrap: anywhere;
+}
+.hr-tome__author { max-width: 112px; font-size: 14px; line-height: 18px; color: var(--parchment-200); overflow-wrap: anywhere; }
+.hr-tome__author:empty { display: none; }
+.hr-tome__meta { font-family: var(--font-arcade); font-size: 8px; line-height: 16px; color: var(--parchment-300); }
+.hr-tome__desk { display: grid; gap: 4px; justify-items: center; width: 100%; margin-top: 4px; }
+.hr-tome__desk .hr-chip { color: var(--ink); }
+.hr-tome__desk .hr-book__label { justify-self: start; color: var(--parchment-200); font-size: 14px; }
+.hr-tome__desk .hr-book__input { padding: 4px 8px; font-size: 16px; line-height: 22px; }
+.hr-tome__row { display: flex; gap: 8px; justify-content: center; margin-top: 4px; }
+.hr-tome__ask, .hr-tome__msg { font-size: 14px; line-height: 18px; color: var(--parchment-50); }
+.hr-tome__msg:empty { display: none; }
+.hr-tome__desk .hr-tome__row:first-child { margin-top: 0; }
+.hr-tome.is-editing { grid-column: span 2; }
+.hr-tome.is-fresh .hr-tome__take { animation: hr-shelve .7s steps(7, end) both; }
+@keyframes hr-shelve {
+  0% { transform: translateY(-48px) rotate(-8deg); opacity: 0; }
+  60% { transform: translateY(4px) rotate(2deg); opacity: 1; }
+  100% { transform: none; }
+}
+.hr-tome.is-leaving .hr-tome__take { animation: hr-unshelve .25s steps(3, end) both; }
+@keyframes hr-unshelve { to { transform: translateY(-24px); opacity: 0; } }
+
+@media (max-width: 480px) {
+  .hr-lib { width: calc(100vw - 40px); }
+  .hr-shelf { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); padding: 12px 4px 8px; }
+  .hr-tome { padding: 0 4px; }
+  .hr-tome::before { top: 124px; }
+  .hr-tome__take, .hr-tome__img { width: 80px; height: 120px; }
+  .hr-tome__title, .hr-tome__author { max-width: 92px; }
+  .hr-tome.is-editing { grid-column: 1 / -1; }
+  .hr-upload__preview { grid-template-columns: 80px 1fr; gap: 12px; }
+  .hr-upload__preview .hr-tome__img { width: 80px; height: 120px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hr-lib-btn__icon, .hr-tome, .hr-tome__new, .hr-tome.is-fresh .hr-tome__take, .hr-tome.is-leaving .hr-tome__take,
+  .hr-upload__preview { animation: none; }
+  .hr-tome__take, .hr-progress span { transition: none; }
+}

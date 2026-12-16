@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Royal Library</title>
+<!--
+  The Royal Library for the browser of a Kindle (Menu > Experimental browser). Kindle browsers are slow and, on
+  older models, an old WebKit, so this page is plain: black on white, big tap targets, a few lines of ES5 and
+  nothing to animate. It posts the secret word to the seal service ("?kindle=1"), which answers with the shelf
+  and its download links (see backend/index.py, "the Kindle's page"). "Remember this Kindle" on that page comes
+  back here with a token after "#t=", kept in this browser, so next time the shelf opens without the word.
+  kindle.html#forget forgets it.
+-->
+<style>
+body{margin:16px;font-family:Georgia,serif;font-size:22px;line-height:1.35;color:#000;background:#fff}
+h1{margin:0 0 4px;font-size:32px}
+.sub{margin:0 0 20px;font-size:18px}
+form p{margin:0 0 12px}
+input,select{font-size:22px;padding:8px;border:2px solid #000;background:#fff;color:#000}
+input[type=password]{width:90%}
+.btn{display:inline-block;padding:10px 18px;border:3px solid #000;background:#000;color:#fff;font-size:22px;font-weight:bold}
+.err{display:none;margin:0 0 16px;padding:10px;border:3px solid #000;font-weight:bold}
+.foot{margin-top:24px;font-size:18px}
+.foot a{color:#000}
+</style>
+<script src="config.js"></script>
+</head>
+<body>
+<h1>Royal Library</h1>
+<p class="sub">Books for the 8th Wonder, for this Kindle.</p>
+<p class="err" id="msg"></p>
+<form id="f" method="post" action="">
+  <input type="hidden" name="back" id="back" value="">
+  <p><label for="w">Secret word</label><br><input id="w" type="password" name="word" autocomplete="off"></p>
+  <p><select name="party" aria-label="Who is it"><option value="wonder">8th Wonder</option><option value="ruslan">Ruslan</option></select></p>
+  <p><input class="btn" type="submit" value="Open the library"></p>
+</form>
+<p class="foot" id="forget" style="display:none"><a href="#forget" onclick="location.hash='forget';location.reload();return false">Forget this Kindle</a></p>
+<script>
+(function () {
+  var cfg = window.HOUSE_RULES_CONFIG || {};
+  var api = String(cfg.api || "").replace(/^\s+|\s+$/g, "");
+  var msg = document.getElementById("msg"), form = document.getElementById("f");
+  function say(text) {
+    msg.innerHTML = "";
+    msg.appendChild(document.createTextNode(text));
+    msg.style.display = "block";
+  }
+  function keep(key, value) {
+    try { if (value === null) window.localStorage.removeItem(key); else window.localStorage.setItem(key, value); } catch (e) { }
+  }
+  function get(key) {
+    try { return window.localStorage.getItem(key); } catch (e) { return null; }
+  }
+  if (!api) {
+    say("The library isn't connected yet.");
+    form.style.display = "none";
+    return;
+  }
+  var here = location.href.split("#")[0];
+  var base = api + (api.indexOf("?") < 0 ? "?" : "&") + "kindle=1";
+  form.action = base;
+  document.getElementById("back").value = here;
+  var hash = location.hash || "";
+  if (hash === "#forget") {
+    keep("hr.kindle", null);
+    say("This Kindle has forgotten the library. Type the secret word next time.");
+    return;
+  }
+  var m = /^#t=([A-Za-z0-9_\-]+)$/.exec(hash);
+  if (m) keep("hr.kindle", m[1]);
+  var token = get("hr.kindle");
+  if (token) {
+    document.getElementById("forget").style.display = "block";
+    say("Opening the shelves…");
+    location.replace(base + "&t=" + token + "&back=" + encodeURIComponent(here));
+  }
+})();
+</script>
+</body>
+</html>

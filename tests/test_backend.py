@@ -312,3 +312,177 @@ def test_ids_keep_growing(words):
 def test_seal_route_is_unchanged_by_the_book(words):
     status, body, _ = call("POST", {"party": "wonder", "word": HER})
     assert status == 409 and body["error"] == "already_sealed"
+
+
+# ------------------------------------------------------------------ the library
+
+from datetime import datetime, timezone  # noqa: E402
+from urllib.parse import parse_qs, urlparse  # noqa: E402
+
+
+def test_presigned_url_matches_the_aws_example():
+    url = api.presign_url("GET", "examplebucket.s3.amazonaws.com", "/test.txt", "AKIAIOSFODNN7EXAMPLE",
+                          "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY", "us-east-1",
+                          datetime(2013, 5, 24, tzinfo=timezone.utc), 86400)
+    assert url.endswith("X-Amz-Signature=aeeed9bbccd4d02ee5c0109b86d86835f995330da4c265957d157751f604d404")
+
+
+def test_object_store_links_are_path_style_and_carry_the_download_name():
+    store = api.ObjectStore("https://storage.yandexcloud.net", "ru-central1", "hr-books", "KEY", "SECRET")
+    u = urlparse(store.download_url("books/abc.mobi", "master.mobi", "Мастер.mobi", "application/x-mobipocket-ebook"))
+    q = parse_qs(u.query)
+    assert u.netloc == "storage.yandexcloud.net" and u.path == "/hr-books/books/abc.mobi"
+    assert q["X-Amz-Expires"] == ["3600"] and q["response-content-type"] == ["application/x-mobipocket-ebook"]
+    assert 'filename="master.mobi"' in q["response-content-disposition"][0]
+    assert "%D0%9C" in q["response-content-disposition"][0]          # the Russian name, RFC 5987 style
+
+
+def test_slug_transliterates():
+    assert api.slug("Мастер и Маргарита!") == "master-i-margarita"
+    assert api.slug("   ") == "book"
+
+
+@pytest.fixture
+def lib(tmp_path):
+    return api.LocalObjectStore(str(tmp_path / "bucket"), "test-lib")
+
+
+def lcall(lib, payload):
+    res = api.handler({"httpMethod": "POST", "body": json.dumps(payload), "isBase64Encoded": False}, library=lib)
+    return res["statusCode"], json.loads(res["body"])
+
+
+def lib_do(lib, action, party, word, **extra):
+    return lcall(lib, dict({"action": action, "party": party, "word": word}, **extra))
+
+
+def upload_book(lib, title="Мастер и Маргарита", author="Булгаков", cover=True):
+    status, up = lib_do(lib, "library.upload", "ruslan", HIS, format="mobi", size=1234, cover_size=200 if cover else None)
+    assert status == 200 and up["file"]["type"] == "application/x-mobipocket-ebook"
+    lib.put_bytes("books/%s.mobi" % up["upload"], b"BOOKMOBI" * 100)
+    if cover:
+        lib.put_bytes("covers/%s.png" % up["upload"], b"\x89PNG....")
+    return lib_do(lib, "library.commit", "ruslan", HIS, upload=up["upload"], format="mobi", title=title, author=author)
+
+
+def test_library_without_a_bucket_is_not_configured(words, monkeypatch):
+    monkeypatch.delenv("LOCAL_LIBRARY_DIR", raising=False)
+    status, body = lcall(None, {"action": "library.list", "party": "wonder", "word": HER})
+    assert status == 503 and body["error"] == "library_not_configured"
+
+
+def test_he_uploads_she_sees_it(words, lib):
+    status, body = upload_book(lib)
+    assert status == 200 and body["id"] == 1
+    status, body = lib_do(lib, "library.list", "wonder", HER)
+    assert status == 200 and body["role"] == "wonder"
+    b = body["books"][0]
+    assert b["title"] == "Мастер и Маргарита" and b["author"] == "Булгаков" and b["format"] == "mobi"
+    assert b["size"] == 800 and b["new"] is True and b["cover"] and b["url"].startswith("/_lib/books/")
+    assert body["kindle"].startswith("w")
+    # looked at once: no longer new for her
+    assert lib_do(lib, "library.list", "wonder", HER)[1]["books"][0]["new"] is False
+
+
+def test_only_he_uploads_edits_removes(words, lib):
+    assert lib_do(lib, "library.upload", "wonder", HER, format="mobi", size=10)[0] == 403
+    upload_book(lib)
+    assert lib_do(lib, "library.remove", "wonder", HER, id=1)[0] == 403
+    assert lib_do(lib, "library.edit", "wonder", HER, id=1, title="x")[0] == 403
+
+
+def test_wrong_word_never_opens_the_library(words, lib):
+    assert lib_do(lib, "library.list", "wonder", HIS)[0] == 403
+    assert lib_do(lib, "library.upload", "ruslan", HER, format="mobi", size=10)[0] == 403
+
+
+def test_commit_needs_the_uploaded_file(words, lib):
+    status, up = lib_do(lib, "library.upload", "ruslan", HIS, format="azw3", size=10)
+    assert up["cover"] is None
+    status, body = lib_do(lib, "library.commit", "ruslan", HIS, upload=up["upload"], format="azw3", title="T")
+    assert status == 409 and body["error"] == "upload_missing"
+
+
+def test_bad_uploads_are_refused(words, lib):
+    assert lib_do(lib, "library.upload", "ruslan", HIS, format="epub", size=10)[0] == 400
+    assert lib_do(lib, "library.upload", "ruslan", HIS, format="mobi", size=0)[0] == 400
+    assert lib_do(lib, "library.upload", "ruslan", HIS, format="mobi", size=api.MAX_BOOK_BYTES + 1)[0] == 400
+    assert lib_do(lib, "library.upload", "ruslan", HIS, format="mobi", size=10, cover_size=10 ** 7)[0] == 400
+    assert lib_do(lib, "library.commit", "ruslan", HIS, upload="../../etc", format="mobi", title="T")[0] == 400
+    assert lib_do(lib, "library.commit", "ruslan", HIS, upload="abcdefabcdef", format="mobi", title=" ")[0] == 400
+    assert lib_do(lib, "library.nuke", "ruslan", HIS)[0] == 400
+
+
+def test_edit_and_remove(words, lib, tmp_path):
+    upload_book(lib)
+    status, body = lib_do(lib, "library.edit", "ruslan", HIS, id=1, title="  The   Master ", author="M. Bulgakov")
+    assert status == 200 and body["books"][0]["title"] == "The Master"
+    files = list((tmp_path / "bucket" / "books").iterdir())
+    assert len(files) == 1
+    status, body = lib_do(lib, "library.remove", "ruslan", HIS, id=1)
+    assert status == 200 and body["books"] == []
+    assert list((tmp_path / "bucket" / "books").iterdir()) == []
+    assert lib_do(lib, "library.remove", "ruslan", HIS, id=1)[0] == 404
+
+
+def test_local_links_are_signed_and_expire(lib):
+    link = urlparse(lib.upload_url("books/abc.mobi"))
+    q = {k: v[0] for k, v in parse_qs(link.query).items()}
+    assert lib.check("PUT", "books/abc.mobi", q) == ""
+    assert lib.check("GET", "books/abc.mobi", q) is None
+    assert lib.check("PUT", "books/other.mobi", q) is None
+    q["exp"] = "1"
+    assert lib.check("PUT", "books/abc.mobi", q) is None
+
+
+# ------------------------------------------------------------------ the Kindle's page
+
+def kindle(lib, method="GET", query=None, form=None):
+    from urllib.parse import urlencode
+    ev = {"httpMethod": method, "queryStringParameters": dict({"kindle": "1"}, **(query or {})),
+          "body": urlencode(form or {}), "isBase64Encoded": False}
+    res = api.handler(ev, library=lib)
+    assert res["headers"]["Content-Type"].startswith("text/html")
+    return res["statusCode"], res["body"]
+
+
+def test_kindle_page_asks_for_the_word(words, lib):
+    status, page = kindle(lib)
+    assert status == 200 and 'type="password"' in page and "<script" not in page
+
+
+def test_kindle_wrong_word(words, lib):
+    status, page = kindle(lib, "POST", form={"word": HIS, "party": "wonder"})
+    assert status == 403 and "not the secret word" in page
+
+
+def test_kindle_shelf_and_remembered_link(words, lib):
+    upload_book(lib, title="Book <one>", author="A & B")
+    status, page = kindle(lib, "POST", form={"word": HER, "party": "wonder",
+                                             "back": "https://example.github.io/house-rules/kindle.html"})
+    assert status == 200 and "Book &lt;one&gt;" in page and "A &amp; B" in page and "NEW" in page
+    assert 'href="/_lib/books/' in page and "<script" not in page
+    assert "https://example.github.io/house-rules/kindle.html#t=w" in page
+    token = page.split("?kindle=1&amp;t=")[1].split('"')[0]
+    status, page = kindle(lib, query={"t": token})
+    assert status == 200 and "Book &lt;one&gt;" in page and "NEW" not in page
+
+
+def test_kindle_back_link_only_to_our_site(words, lib):
+    status, page = kindle(lib, "POST", form={"word": HER, "back": "https://evil.example/kindle.html"})
+    assert status == 200 and "evil" not in page
+
+
+def test_kindle_link_dies_with_a_new_word(words, lib, tmp_path):
+    token = lib_do(lib, "library.list", "wonder", HER)[1]["kindle"]
+    assert kindle(lib, query={"t": token})[0] == 200
+    (tmp_path / "words.json").write_text(json.dumps({"ruslan": None, "wonder": None}))
+    call("POST", {"party": "wonder", "word": "a brand new word"})
+    status, page = kindle(lib, query={"t": token})
+    assert status == 403 and "no longer valid" in page
+
+
+def test_kindle_dead_link_keeps_the_way_back(words, lib):
+    back = "https://example.github.io/house-rules/kindle.html"
+    status, page = kindle(lib, query={"t": "wDEADBEEFdeadbeef00", "back": back})
+    assert status == 403 and 'name="back" value="%s"' % back in page

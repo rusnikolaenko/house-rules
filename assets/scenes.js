@@ -9,6 +9,8 @@
  * a scroll of wishes, and then a link to the real list (the address sits on the button in index.html).
  * The Book of complaints (book.js) plays SCENES.petition after a petition is stored (preview: ?scene=petition):
  * quill and wax, a dove, the dragon, and the royal complaints box.
+ * The Royal Library (library.js) plays SCENES.library when she takes a book (preview: ?scene=library): the book
+ * glows and slides out by itself, the dragon in glasses blows the dust off, an owl carries it to the princess.
  */
 (function () {
   "use strict";
@@ -419,7 +421,8 @@
     flap: function (a) { hush(a, 0, 0.06, 0.06, "bandpass", 1100, 400); hush(a, 0.08, 0.06, 0.045, "bandpass", 1100, 400); },
     coo: function (a) { tone(a, "sine", 440, 350, 0, 0.18, 0.08); tone(a, "sine", 470, 370, 0.22, 0.26, 0.08); },
     growl: function (a) { tone(a, "sawtooth", 120, 80, 0, 0.42, 0.035); hush(a, 0, 0.42, 0.05, "lowpass", 420, 150); },
-    fall: function (a) { tone(a, "square", 1400, 330, 0, 0.36, 0.022); }
+    fall: function (a) { tone(a, "square", 1400, 330, 0, 0.36, 0.022); },
+    hoot: function (a) { tone(a, "sine", 520, 470, 0, 0.16, 0.08); tone(a, "sine", 560, 430, 0.24, 0.32, 0.08); }
   };
   function sfx(name) {
     var a = audioOut();
@@ -1301,6 +1304,200 @@
     }
   };
 
+  // ------------------------------------------------------------ the royal library (the Library button)
+  // She taps a cover: on the top shelf one spine starts to glow and the book slides out by itself, the dragon in
+  // his reading glasses flies up and blows the dust off it (a puff of fire, a grey cloud), an owl takes it from
+  // him and carries it across the room to the princess, it opens in her hands and stars fly out of the pages.
+  // Then the window offers the download (library.js passes the link).
+  ART.owl1 = [                                  // wings up
+    "k...........k",
+    "nk..k...k..kn",
+    "nnk.mk.km.knn",
+    ".nnkmmmmmknn.",
+    "..nmwwmwwmn..",
+    "...mwkmkwm...",
+    "...mmmommm...",
+    "...mcccccm...",
+    "....mcCcm....",
+    ".....y.y....."
+  ];
+  ART.owl2 = [                                  // wings down
+    ".............",
+    "....k...k....",
+    "....mk.km....",
+    "...mmmmmmm...",
+    "..nmwwmwwmn..",
+    ".nnmwkmkwmnn.",
+    "nnnmmmommmnnn",
+    "nk.mcccccm.kn",
+    "k...mcCcm...k",
+    ".....y.y....."
+  ];
+  ART.owlSit = [
+    "...k...k...",
+    "...mk.km...",
+    "..mmmmmmm..",
+    ".nmwwmwwmn.",
+    ".nmwkmkwmn.",
+    ".nmmmommmn.",
+    ".nmcccccmn.",
+    ".nnmcCcmnn.",
+    "..nmcccmn..",
+    "...y...y..."
+  ];
+  ART.owlBlink = [
+    "...k...k...",
+    "...mk.km...",
+    "..mmmmmmm..",
+    ".nmmmmmmmn.",
+    ".nmkkmkkmn.",
+    ".nmmmommmn.",
+    ".nmcccccmn.",
+    ".nnmcCcmnn.",
+    "..nmcccmn..",
+    "...y...y..."
+  ];
+  ART.tome = [".kkkkkk.", "kRRRRRRk", "kRyyyyRk", "kRyRRyRk", "kRyyyyRk", "kRRRRRRk", "kRRRRRRk", "kDDDDDDk", ".kkkkkk."];
+  ART.tomeOpen = [
+    ".kkkkkk.kkkkkk.",
+    "kWWWWWWkWWWWWWk",
+    "kWqqqqWkWqqqqWk",
+    "kWWWWWWkWWWWWWk",
+    "kWqqqWWkWqqqqWk",
+    "kWWWWWWkWWWWWWk",
+    "kWqqqqWkWqqqWWk",
+    "kCCCCCCkCCCCCCk",
+    ".kkkkkkRkkkkkk."
+  ];
+  var SPINE_COLS = ["R", "B", "G", "o", "u", "P", "N", "m", "h", "D"];
+  function bookcase(x, y, w, rows, gap, skip) {   // a tall bookcase; skip = [row, column] of the book that is not there
+    box(x, y, w, rows * gap + 4, "M", "k");
+    for (var r = 0; r < rows; r++) {
+      var sy = y + 2 + r * gap, bx = x + 3, i = 0;
+      rect(x + 1, sy + gap - 2, w - 2, 2, "n");                                       // the shelf board
+      rect(x + 1, sy + gap - 1, w - 2, 1, "m");
+      while (bx < x + w - 5) {
+        var bw = 2 + Math.floor(rnd(r * 31 + i) * 3), bh = gap - 5 - Math.floor(rnd(r * 17 + i * 3) * 4);
+        if (!(skip && skip[0] === r && skip[1] === i)) {
+          rect(bx, sy + gap - 2 - bh, bw, bh, SPINE_COLS[(r * 7 + i * 3) % SPINE_COLS.length]);
+          rect(bx, sy + gap - 2 - bh + 2, bw, 1, "y");
+        }
+        bx += bw + 1; i++;
+      }
+    }
+  }
+  function spineAt(x, y, w, gap, r, col) {        // where a given book stands in bookcase(): [x, top, width, height]
+    var bx = x + 3, sy = y + 2 + r * gap;
+    for (var i = 0; i < col; i++) bx += 2 + Math.floor(rnd(r * 31 + i) * 3) + 1;
+    var bw = 2 + Math.floor(rnd(r * 31 + col) * 3), bh = gap - 5 - Math.floor(rnd(r * 17 + col * 3) * 4);
+    return [bx, sy + gap - 2 - bh, bw, bh];
+  }
+  function glasses(x, y) {                       // round reading glasses on the dragon (facing right)
+    rect(x + 17, y + 7, 4, 1, "k"); rect(x + 17, y + 10, 4, 1, "k");
+    rect(x + 16, y + 8, 1, 2, "k"); rect(x + 21, y + 8, 1, 2, "k");
+    rect(x + 13, y + 8, 3, 1, "k");
+    alpha(0.35, function () { rect(x + 17, y + 8, 4, 2, "b"); });
+  }
+  function fireArt(frame) {
+    var key = "fire|" + frame;
+    var src = window.Dragon && window.Dragon.fire;
+    if (!cache[key]) cache[key] = src ? paint(src.frames[frame] || src.frames[0], src.palette) : canvasOf(14, 8);
+    return cache[key];
+  }
+
+  SCENES.library = {
+    dur: 8.4, link: true, kicker: "Royal library", title: "A book for the 8th Wonder", text: "From the Royal Library.",
+    label: "A little scene: a book glows on the top shelf and slides out, the dragon in reading glasses blows the dust " +
+      "off it, an owl carries it to the princess and it opens in her hands.",
+    sfx: [[0.25, "magic"], [0.8, "shimmer"], [1.3, "whoosh"], [1.75, "flap"], [2.05, "flap"], [2.35, "growl"],
+      [2.7, "hiss"], [2.75, "whoosh"], [3.15, "sparkle"], [3.5, "hoot"], [3.7, "flap"], [4.1, "flap"], [4.5, "flap"],
+      [4.9, "flap"], [5.3, "flap"], [5.65, "pop"], [5.8, "yes"], [6.25, "chime"], [6.5, "sparkle"], [7.0, "fanfare"]],
+    draw: function (t) {
+      room({ wall: "M", dot: "m", floor: "n", seam: "m", board: "z" });
+      // the window with the night sky and the moon
+      windowFrame(96, 8, 22, 20, "N", function () {
+        put("moon", 108, 11);
+        px(100, 13, "w"); px(103, 22, "w"); px(113, 24, "y");
+      });
+      // candles
+      var fl = Math.floor(t * 8) % 2;
+      alpha(0.14, function () { disc(84, 34, 7 + fl, "y"); });
+      rect(81, 40, 7, 2, "m"); rect(83, 35, 3, 5, "w"); rect(84, 31 + fl, 1, 3 - fl, "y"); px(84, 33, "r");
+      // the bookcase; the glowing book is on the top shelf
+      var BX = 4, BY = 10, BW = 60, GAP = 12, ROW = 0, COL = 6;
+      var out = t >= 1.2;
+      bookcase(BX, BY, BW, 4, GAP, out ? [ROW, COL] : null);
+      var sp = spineAt(BX, BY, BW, GAP, ROW, COL);
+      rect(66, 10, 2, 50, "n"); rect(73, 10, 2, 50, "n");                              // the ladder
+      for (var ly = 14; ly < 60; ly += 7) rect(66, ly, 9, 1, "n");
+      if (!out) {
+        if (t >= 0.25) alpha(0.5 + 0.5 * (blink(t, 5) ? 1 : 0), function () {
+          rect(sp[0] - 1, sp[1] - 1, sp[2] + 2, sp[3] + 2, "y");
+        });
+        rect(sp[0], sp[1], sp[2], sp[3], "R");
+        if (t >= 0.6) for (var s = 0; s < 4; s++) {
+          if ((Math.floor(t * 6) + s) % 2) continue;
+          putC("spark", sp[0] + 1 + Math.round(Math.cos(s * 1.6 + t * 3) * 6), sp[1] + 5 + Math.round(Math.sin(s * 1.6 + t * 3) * 6));
+        }
+      }
+      // the princess, waiting by the window
+      var hop = t > 7.1 && blink(t, 5) ? -2 : 0;
+      hero("her", 100, 48 + hop);
+      // the book: out of the shelf, floating, dusted, carried, opened
+      var bx = 0, by = 0, showBook = false, bob = Math.round(Math.sin(t * 5) * 1);
+      if (out && t < 2.6) {
+        var a = E(P(t, 1.2, 2.1));
+        bx = L(sp[0] - 2, 66, a); by = L(sp[1], 22, a) + bob; showBook = true;
+      } else if (t >= 2.6 && t < 3.7) {
+        bx = 66; by = 22 + bob; showBook = true;
+      }
+      // the dragon in reading glasses
+      var gx, gy;
+      if (t < 1.6) { gx = -30; gy = 20; }
+      else if (t < 2.5) { var c1 = E(P(t, 1.6, 2.5)); gx = L(-30, 40, c1); gy = L(26, 14, c1); }
+      else { gx = 40; gy = 14 + (blink(t, 3) ? 0 : 1) + (t > 7.1 && blink(t, 5) ? -2 : 0); }
+      if (t >= 1.6) {
+        dragon(gx, gy, t, { open: on(t, 2.6, 3.0), hz: t > 2.5 ? 6 : 10 });
+        glasses(gx, gy);
+      }
+      if (on(t, 2.6, 2.95)) g.drawImage(fireArt(Math.floor(t * 12) % 3), R0(gx + 24), R0(gy + 7), 7, 4);   // a small puff
+      if (on(t, 2.75, 3.6)) {                                                                            // the dust flies off
+        var age = t - 2.75;
+        for (var d = 0; d < 7; d++) {
+          var ang = d / 7 * Math.PI * 2 + rnd(d) * 0.6, dist = 3 + age * 16;
+          alpha(1 - age / 0.85, function () {
+            disc(R0(70 + Math.cos(ang) * dist + age * 10), R0(26 + Math.sin(ang) * dist * 0.7 - age * 4), 2, d % 2 ? "S" : "s");
+          });
+        }
+      }
+      // the owl: sits on top of the bookcase, takes the book, flies it to the princess, then sits on the window
+      var ox, oy, carry = false, flying = false;
+      if (t < 3.4) { ox = 46; oy = BY - 9; }
+      else if (t < 3.8) { var o1 = E(P(t, 3.4, 3.8)); ox = L(46, 64, o1); oy = L(BY - 9, 14, o1); flying = true; carry = t >= 3.7; }
+      else if (t < 5.6) { var o2 = E(P(t, 3.8, 5.6)); ox = L(64, 101, o2); oy = L(14, 30, o2) - Math.sin(o2 * Math.PI) * 8; flying = true; carry = true; }
+      else if (t < 6.4) { var o3 = E(P(t, 5.6, 6.4)); ox = L(101, 112, o3); oy = L(30, 18, o3) - Math.sin(o3 * Math.PI) * 4; flying = true; }
+      else { ox = 112; oy = 18; }
+      if (flying) put(Math.floor(t * 8) % 2 ? "owl2" : "owl1", ox - 1, oy);
+      else put(t > 7.2 && blink(t, 2) ? "owlBlink" : "owlSit", ox, oy - (t > 7.1 && blink(t, 5) ? 1 : 0));
+      if (carry) put("tome", ox + 2, oy + 10);
+      if (showBook && !carry) put("tome", bx, by);
+      // in her hands, then open above her
+      if (t >= 5.6 && t < 6.2) put("tome", 104, 52);
+      if (t >= 6.2) {
+        var op = E(P(t, 6.2, 6.6));
+        put("tomeOpen", 101, R0(L(52, 40, op)));
+        if (t >= 6.4) for (var k = 0; k < 6; k++) {                                       // stars and words fly out
+          var age2 = (t - 6.4 + k * 0.17) % 1.2;
+          alpha(1 - age2 / 1.2, function () {
+            putC(k % 3 === 0 ? "heart5" : k % 3 === 1 ? "star" : "spark", 108 + Math.sin(k * 2.1 + age2 * 3) * 6 + (k - 3) * 2, 38 - age2 * 22);
+          });
+        }
+      }
+      burst(t, 5.65, 108, 44, 6, { art: ["spark", "heart3"], dist: 14, life: 0.5 });
+      burst(t, 7.0, 108, 30, 12, { art: ["star", "heart5", "spark"], dist: 26 });
+    }
+  };
+
   // ------------------------------------------------------------ the window that plays them
   function $(id) { return document.getElementById(id); }
   function reducedMotion() {
@@ -1440,9 +1637,11 @@
     $("scene-next").hidden = !!sc0.link || typeof n !== "number";
     var link = $("scene-link");
     link.hidden = true;
-    if (sc0.link) {
-      var url = wishlistUrl();
+    if (sc0.link) {                                  // the wish list's link, or the one the caller gives (a download)
+      var url = extra.href || wishlistUrl();
       if (url) link.href = url; else link.removeAttribute("href");
+      link.textContent = extra.label || "Open the wish list";
+      if (extra.href) link.removeAttribute("target"); else link.setAttribute("target", "_blank");
     }
     screen.setAttribute("aria-label", sc0.label || "A little scene: the knight and the princess act out rule " + n + ".");
     if (!dialog.open) {
@@ -1504,7 +1703,7 @@
 
   function init() {
     var q = window.location.search || "";
-    var m = q.match(/[?&]scene=(\d+|wish|petition)\b/);
+    var m = q.match(/[?&]scene=(\d+|wish|petition|library)\b/);
     forced = /[?&]scenes?\b/.test(q);
     var st = $("status");
     setLive(st && st.getAttribute("data-in-force") === "true");
